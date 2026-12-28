@@ -6,5 +6,5 @@ Everything else (`meshes.zip`, `maps/`, `sample/`, `figures/`, `data/` and the t
 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/), because it derives from scans and maps under that licence:
 
 - *Vesuvius Challenge - CT Scans of Herculaneum Papyri*, CC BY-NC 4.0. Please cite that dataset too.
-- The PHerc0358 text surface, awarded area and ink maps of The Greek Library Team, CC BY-NC 4.0. Figure 1 shows their
+- The PHerc0358 text surface, awarded area and ink maps of The Greek Library Team, CC BY-NC 4.0. Figure 3 shows their
   published ink map under our coverage; the comparison tables are computed against it.
