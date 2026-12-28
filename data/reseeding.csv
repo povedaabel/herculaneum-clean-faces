@@ -1,0 +1,11 @@
+site,scroll,z_vox_approx,batch,seeds_measured,seeds_at_15_or_more,largest_pct_values
+1,PHerc1203,12900,first,7,3,33.0 24.8 17.5 13.0 9.1 5.1/14.9 3.0
+1,PHerc1203,12900,second,8,4,"25.5 19.4 17.5 16.0, four others below 15"
+2,PHerc1203,15800,first,6,3,20.5 17.3 15.0 13.9 8.6 7.3
+3,PHerc0826,2100,first,6,3,53.9 53.6 28.5 4.8 3.1 2.7
+4,PHerc0826,2800,first,6,1,21.2 14.9 8.5 5.2 2.9 2.1
+5,PHerc0826,8700,first,6,3,35.8 26.5 18.5 11.2 7.7 4.3
+6,PHerc0826,16300,first,5,2,"40.9 32.9 14.8 1.2 1.1, one not measured"
+7,PHerc0125,12000,first,6,5,64.4 56.8 53.8 41.4 33.6 0.4
+8,PHerc0125,19400,first,6,2,44.1 36.1 6.5 5.2 3.5 0.7
+8,PHerc0125,19400,second,5,2,"two at 15 or above, one not measured"
