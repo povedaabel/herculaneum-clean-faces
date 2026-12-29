@@ -17,10 +17,13 @@ usage:
   python pherc0358_check.py --truth PHerc0358-first-letters --sheet my_sheet.tifxyz [--map my_sheet.png]
 
 A map is a uint8 image (255 x probability) with one pixel per voxel of the sheet: node (i, j) of a mesh with
-step s is pixel (s*i, s*j). Distances are in voxels of 9.362 um, along the normal of the published surface.
+step s is pixel (s*i, s*j). The step is 1 / scale of the sheet's meta.json (20 for our sheets). The program
+stops if a map does not have the size that the mesh and its step need, instead of comparing the wrong places.
+Distances are in voxels of 9.362 um, along the normal of the published surface.
 """
 import argparse
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -44,6 +47,37 @@ ZONE = "reproduce/inputs/X5/PHerc0358_siteB_X5_signs_zone.json"
 
 def read_mesh(folder):
     return np.stack([tifffile.imread(Path(folder) / f"{c}.tif").astype(np.float64) for c in "xyz"], -1)
+
+
+def read_map(path):
+    im = np.asarray(Image.open(path))
+    if im.ndim != 2 or im.dtype != np.uint8:
+        sys.exit(f"{path}: a map must be a one-channel uint8 image (255 x probability); this one is {im.dtype} {im.shape}")
+    return im
+
+
+def mesh_step(folder, m, image=None):
+    """voxels (and pixels of the sheet's own image) between neighbouring nodes: 1 / scale of meta.json.
+    Without meta.json it is taken from the image size, or from the spacing of the nodes."""
+    meta = Path(folder) / "meta.json"
+    scale = json.load(open(meta)).get("scale") if meta.exists() else None
+    if scale:
+        if abs(scale[0] - scale[1]) > 1e-9:
+            sys.exit(f"{folder}: scale {scale} differs between the two directions of the mesh; not supported")
+        step = int(round(1 / scale[0]))
+    elif image is not None:
+        step = int(round(image.shape[0] / m.shape[0]))
+    else:
+        v = m[..., 2] > 0
+        step = int(round(np.median(np.linalg.norm(m[:, 1:] - m[:, :-1], axis=-1)[v[:, 1:] & v[:, :-1]])))
+    if step < 1:
+        sys.exit(f"{folder}: could not work out the step of the mesh")
+    if image is not None:
+        for name, size, nodes in (("high", image.shape[0], m.shape[0]), ("wide", image.shape[1], m.shape[1])):
+            if not (nodes - 1) * step < size <= (nodes + 1) * step:
+                sys.exit(f"{folder}: the map is {size} pixels {name}, but {nodes} nodes with a step of {step} need about "
+                         f"{nodes * step}. A map has one pixel per voxel, with node (i, j) at pixel ({step}*i, {step}*j).")
+    return step
 
 
 def densify(m, k):
@@ -89,9 +123,9 @@ class Truth:
         self.tree = cKDTree(self.p)
 
 
-def coverage(sheet, t):
+def coverage(sheet, t, step=20):
     """distance along the normal from every node of the published surface to the sheet (inf if not covered)"""
-    p, ok = densify(sheet, 5)
+    p, ok = densify(sheet, max(1, round(step / 4)))        # one point every 4 voxels or so
     q = p[ok]
     d, k = cKDTree(q).query(t.p, distance_upper_bound=60)
     out, hit = np.full(len(t.p), np.inf), np.isfinite(d)
@@ -107,14 +141,18 @@ def corr(s):
     return (ab / n - a * b / n ** 2) / np.sqrt((aa / n - (a / n) ** 2) * (bb / n - (b / n) ** 2))
 
 
-def agreement(sheet, reading, t, seed=0):
-    """Pearson r between the sheet's ink map and the published one, by distance between the surfaces"""
-    p, ok = densify(sheet, 5)
-    ys, xs = np.arange(p.shape[0]) * 4, np.arange(p.shape[1]) * 4
+def agreement(sheet, reading, t, step=20, seed=0):
+    """Pearson r between the sheet's ink map and the published one, by distance between the surfaces.
+    step: pixels of the map between neighbouring nodes, from mesh_step(), which has checked the size of the map"""
+    fine = max(1, round(step / 4))                         # one point every 4 voxels or so
+    p, ok = densify(sheet, fine)
+    ys = np.rint(np.arange(p.shape[0]) * step / fine).astype(int)
+    xs = np.rint(np.arange(p.shape[1]) * step / fine).astype(int)
+    cell_mm2 = (step / fine * UM / 1000) ** 2              # area that one point stands for
 
     def sample(im):
         im = nd.uniform_filter(im.astype(float), 5)
-        return im[np.minimum(ys, im.shape[0] - 1)][:, np.minimum(xs, im.shape[1] - 1)][ok]
+        return im[ys][:, xs][ok]
 
     a = sample(reading)
     q = p[ok]
@@ -141,7 +179,7 @@ def agreement(sheet, reading, t, seed=0):
         with np.errstate(all="ignore"):
             draws = corr(sums[:, pick].sum(-1))
         rows.append(dict(distance_from_vox=lo, distance_to_vox=hi, distance_from_um=round(lo * UM), distance_to_um=round(hi * UM),
-                         area_mm2=round(s.sum() * 16 * (UM / 1000) ** 2, 1), blocks_2mm=len(ids), r=corr(sums.sum(1)),
+                         area_mm2=round(s.sum() * cell_mm2, 1), blocks_2mm=len(ids), r=corr(sums.sum(1)),
                          r_low95=np.nanpercentile(draws, 2.5), r_high95=np.nanpercentile(draws, 97.5),
                          marked_pct=100 * np.mean(aa > 127.5)))
     return pd.DataFrame(rows)
@@ -160,14 +198,18 @@ def main():
     print(f"awarded zone: {t.zone.sum()} nodes, {t.zone.sum() * 16 * (UM / 1e4) ** 2:.2f} cm2")
     if o.sheet:
         m = read_mesh(o.sheet)
-        d = coverage(m, t)[t.zone]
+        im = read_map(o.map) if o.map else None
+        step = mesh_step(o.sheet, m, im)
+        print(f"sheet: {m.shape[0]} x {m.shape[1]} nodes, one every {step} voxels" + (f"; map {im.shape[0]} x {im.shape[1]} pixels" if o.map else ""))
+        d = coverage(m, t, step)[t.zone]
         print("awarded area covered:", {f"within {k} voxels": f"{100 * np.mean(d <= k):.1f} %" for k in LIMITS})
         if o.map:
-            print(agreement(m, np.asarray(Image.open(o.map)), t).round(3).to_string(index=False))
+            print(agreement(m, im, t, step).round(3).to_string(index=False))
         return
     rows, best = [], {}
     for f in sorted(Path(o.sheets).glob("*/*.tifxyz")):
-        d = coverage(read_mesh(f), t)[t.zone]
+        m = read_mesh(f)
+        d = coverage(m, t, mesh_step(f, m))[t.zone]
         g = f.parent.name                                   # blind / seeded
         if json.load(open(f / "meta.json"))["generations"] > 45 and g == "seeded":
             g = "seeded_long"
@@ -182,7 +224,8 @@ def main():
     for f in sorted(Path(o.sheets).glob("*/*.tifxyz")):
         m = Path(o.maps) / f"{f.name[:-7]}_reader_v3.png"
         if m.exists():
-            r = agreement(read_mesh(f), np.asarray(Image.open(m)), t)
+            mesh, im = read_mesh(f), read_map(m)
+            r = agreement(mesh, im, t, mesh_step(f, mesh, im))
             r.insert(0, "generations", json.load(open(f / "meta.json"))["generations"])
             r.insert(0, "sheet", f.name[:-7])
             out.append(r)

@@ -11,6 +11,12 @@ What it does, for each direction along the surface normal:
   3. join crossings of neighbouring rays whose heights differ by less than 1.5 voxels;
   4. report the largest connected piece as a percentage of the sheet.
 
+Two numbers describe that piece. `largest_pct` is the score used in the README and in every table: the
+crossings of the piece, divided by the number of rays. A ray can meet the same piece at two heights (for
+instance under a lifted flake) and then counts twice. `covered_pct` counts each ray once, so it is the share
+of the sheet that the piece covers, and it is never larger. In the 31 renders we kept it is lower by 0.06
+points at the median and by 0.77 at most; no sheet changes sides of the 15% line.
+
 A large piece means one lamella with free air in front of it: a place where the surface can be located
 without guessing. It says nothing about ink, and a low value does not mean "unreadable" (see the README).
 
@@ -69,7 +75,7 @@ def _one_side(u, sign, want_mask):
     ok = (lo < LOW) & (hi >= HIGH)
     z, y, x = z[ok], y[ok], x[ok]
     m = len(z)
-    res = dict(direction=sign, largest_pct=0.0, height_vox=None, pieces=0)
+    res = dict(direction=sign, largest_pct=0.0, covered_pct=0.0, height_vox=None, pieces=0)
     if not m:
         return res
     r = b[z, y, x]
@@ -89,12 +95,13 @@ def _one_side(u, sign, want_mask):
     labels = connected_components(coo_matrix((np.ones(len(p), np.int8), (p, q)), shape=(m, m)), directed=False)[1]
     sizes = np.bincount(labels)
     k = int(sizes.argmax())
-    res.update(largest_pct=100 * int(sizes[k]) / (h * w),
+    mask = np.zeros((h, w), bool)
+    mask[y[labels == k], x[labels == k]] = True
+    res.update(largest_pct=100 * int(sizes[k]) / (h * w),          # crossings of the piece
+               covered_pct=100 * int(mask.sum()) / (h * w),        # rays of the piece, each counted once
                height_vox=sign * float(np.median(height[labels == k])),
                pieces=int(np.count_nonzero(sizes >= 150)))
     if want_mask:
-        mask = np.zeros((h, w), bool)
-        mask[y[labels == k], x[labels == k]] = True
         hmap = np.full((h, w), np.nan, np.float32)
         hmap[y[labels == k], x[labels == k]] = sign * height[labels == k]
         res.update(mask=mask, height_map=hmap)
@@ -109,8 +116,9 @@ def clean_face(planes, want_mask=False):
     u = _shrink(planes)
     sides = [_one_side(u, 1, want_mask), _one_side(u, -1, want_mask)]
     best = max(sides, key=lambda s: s["largest_pct"])
-    return dict(largest_pct=best["largest_pct"], direction=best["direction"], height_vox=best["height_vox"],
-                plus_pct=sides[0]["largest_pct"], minus_pct=sides[1]["largest_pct"], sides=sides)
+    return dict(largest_pct=best["largest_pct"], covered_pct=best["covered_pct"], direction=best["direction"],
+                height_vox=best["height_vox"], plus_pct=sides[0]["largest_pct"], minus_pct=sides[1]["largest_pct"],
+                sides=sides)
 
 
 def _load(path):
