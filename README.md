@@ -9,6 +9,7 @@ For a month we grew sheets on home computers and looked for first letters. **We 
 ## In short
 
 - **Some spots are easy to trace, and here they are.** A CT-only score found 51 sheets out of 2,566, in eight of ten scrolls, that lie on one large continuous papyrus face. Seeds placed on eight of those spots found such a face again 28 times in 61. Random seeds did so 47 times in 2,400.
+- **A clean face is not the text.** In PHerc0358, where part of the text is published, we scored 553 blind sheets against a rule written beforehand. Sheets seeded within 10 mm of the text score high three times as often as the rest (7 of 61 against 19 of 492), just under our bar. Five of those seven are clean only on the back, and none lies on the awarded surface.
 - **Our seeds missed the text.** In PHerc0358, the 610 sheets we grew blind pass within 3 voxels of only 3.1% of the area that won a First Letters prize. Eight short sheets seeded on that surface, with the same tracer and settings, reach 44.8%.
 - **The ink percentage warns late.** Read on the text, our sheets agree with the published ink map (median r of 0.82 over eight sheets). Within 0.1 mm the agreement is gone (0.06 at 10 to 13 voxels), but half of the marked area is still there, and four of the eight sheets mark 8% or more.
 
@@ -21,11 +22,12 @@ For a month we grew sheets on home computers and looked for first letters. **We 
 
 | File | What it gives you |
 |---|---|
-| `meshes.zip` | 61 sheets with a clean face (51 from the sweep, 10 from re-seeding) as tifxyz, plus the PHerc0358 sheets used below |
+| `meshes.zip` | 61 sheets with a clean face (51 from the sweep, 10 from re-seeding) as tifxyz, plus the PHerc0358 sheets used below, 26 with a clean face among them |
 | `data/clean_face_sheets.csv` | Their seeds and scores, which side faces the scroll axis, and a place number shared by sheets that lie together |
 | `data/clean_face_sweep.csv` | Seed and score of all 2,616 sheets in the sweep, so that nobody has to grow them again |
 | `code/clean_face.py` | The score: 24 CT planes in, a percentage out, less than a second per sheet on a CPU |
 | `code/pherc0358_check.py` | Repeats sections 2 and 3, and measures any sheet of your own the same way: how much of the PHerc0358 text it reaches, and how its ink map compares by distance |
+| `data/PHerc0358_blind_sheets.csv`, `code/score_vs_text.py` | Seed, distance to the awarded text and score of every blind PHerc0358 sheet, and the test of section 4 on them |
 
 To try only a few, take the 33 sheets whose clean face looks toward the scroll axis, where text is expected. They lie at 21 places.
 
@@ -43,7 +45,7 @@ Most of our sheets run through papyrus pressed into one block, with no air to se
 
 We scored seven of the eight short sheets seeded on the PHerc0358 text (section 2; the eighth had drifted off it): 19 to 35%, and in all seven the clean side faces the axis. Five blind sheets 6 to 9 mm away score 1 to 7%. We set the cut at 15% before the sweep.
 
-**A high score is not a sign of text.** It says that the surface is easy to locate. Four sheets on published PHerc0211 text score 2, 5, 14 and 28%, and 18 of our 51 are clean only on the back.
+**A high score is not a sign of text.** It says that the surface is easy to locate. Four sheets on published PHerc0211 text score 2, 5, 14 and 28%, and 18 of our 51 are clean only on the back. Section 4 tests it in PHerc0358.
 
 High scores do cluster. At eight of the spots we grew new sheets from points spread over the first one. Of the 61 seeds we measured, 28 gave a sheet at 15% or more (`data/reseeding.csv`). These sheets overlap, so read it as "the clean patch continues", not as 28 separate finds.
 
@@ -79,18 +81,42 @@ A normal-looking percentage is therefore no proof that a sheet is on the text. I
 
 [offset-sweep](https://github.com/LynnHenry/offset-sweep) measured the same effect by shifting the layers of traced surfaces in PHerc0841 and PHerc1447. Here it appears with real tracing errors, in a third scroll.
 
-## 4. Reading them
+## 4. Does the score point to the text?
+
+![Clean-face score of the blind PHerc0358 sheets against the distance from their seed to the awarded text](figures/fig5_score_vs_text.png)
+
+*Figure 5. Near the awarded text, most high scores are backs. **a,** Score of 553 blind sheets against the distance from their seed to the awarded area. **b,** Share of sheets at 15% or more among near and far seeds, with 95% intervals.*
+
+PHerc0358 is the only scroll where we can check this. After a first version of this report we scored its blind sheets: the 582 of 45 generations or fewer, because the score is set for that size. We wrote the rule first. The score *points to the text* if sheets whose seed is within 10 mm of the awarded area reach 15% at least three times as often as the rest, and shuffling the distances within bands of height gives as many near high sheets less than once in 100. It *does not* if the ratio is under 1.5. In between, we cannot tell.
+
+We cannot tell. 553 sheets gave a score (23 renders were incomplete, and 6 sheets that stopped growing early have another size). The eight we had scored before repeated their values to the second decimal.
+
+| Seed to the awarded area | Sheets | At 15% or more | Clean on the axis side | Only on the back | Side not defined |
+|---|---|---|---|---|---|
+| 10 mm or less | 61 | 7 (11.5%) | 1 | 5 | 1 |
+| Farther | 492 | 19 (3.9%) | 13 | 4 | 2 |
+
+The ratio is 2.97 (95% interval 1.3 to 6.8), a hair under the bar. The shuffle is far from it: p = 0.20 to 0.46 for bands of 5 to 20 mm, and never below 0.01. We had not fixed the size of the bands. The count is also tilted in favour of the idea: the eight sheets scored before the rule are all near the text, and two of them are high. Without them the ratio is 2.4 (0.95 to 6.3).
+
+The split by side was not in the rule, and it says more. Of the seven high sheets near the text, five are clean only on the back. Far from it, 13 of 19 are clean on the side that faces the axis. None of the 26 lies on the awarded surface. The two that come closest run parallel to it, 0.4 and 0.7 mm farther from the scroll axis, across 21% and 49% of the awarded area.
+
+Sheets seeded on the text score 19 to 35% (section 1), so the text face is a clean face. But the score did not take blind sheets to it: near the text it found other faces. Only 3.94 cm² of this scroll is published, so we cannot say what the 19 far ones lie on.
+
+`code/score_vs_text.py` repeats these numbers and prints other ways to count.
+
+## 5. Reading them
 
 Two people read 42 sheets blind, in the four rounds that both completed, with rules fixed beforehand: 8 over published text, 8 without it (backs, or surfaces moved off the text) and 26 from the unread scrolls. Some controls appeared twice. A sheet would count only if both readers reported letters and their marks matched to within 0.5 mm: two matches in the first two rounds; one, or a matching line of writing, in the last two. No unread sheet did. The closest, in PHerc1203, had one match where two were needed, and a decoy in the same round had one too.
 
 This is weak evidence of absence. In the last two rounds none of the four sheets over known text passed either, and one reader reported letters on 4 of the 8 sheets without text. With this test we can neither certify letters nor call these places blank.
 
-## 5. What we did not test
+## 6. What we did not test
 
-- **Whether the score points to text.** We scored only 8 of the 610 blind PHerc0358 sheets. Scoring all of them, and checking whether the high ones gather around the awarded area, is the test that could sink the idea.
-- Sections 2 and 3 rest on one scroll, and the sheets in figure 4 overlap.
+- **Whether the 61 sheets lie on text.** Section 4 is one test, in one scroll, against 3.94 cm² of published text. It shows that a high score near text can sit on the back of a layer, or on another layer. It cannot say what the sheets of the unread scrolls lie on.
+- Sections 2 to 4 rest on one scroll, and the sheets in figure 4 overlap.
 - The 2.0% of high scores describes sheets that our ink pipeline had not read yet, not scrolls in general, and 30 of the 47 random hits are in PHerc0826.
-- Scores move a little between computers. We rendered six sheets on a second machine: five changed by 0.3 points or less, and one by 2.8.
+- Scores move a little between computers. We rendered six sheets on a second machine: five changed by 0.3 points or less, and one by 2.8. They move more between two sheets from one seed: 33 seeds of PHerc0358 were grown twice, and their two scores differ by 0.6 points at the median and by 5.5 at most.
+- The score counts a ray twice when it meets the same face at two heights. Counting each ray once (`covered_pct`) lowers it by 0.06 points at the median, and by 0.77 at most, in the 31 renders we kept. Three sheets between 15.4 and 15.7% could fall under the line that way: two of the 61 and one of PHerc0358.
 - The thresholds in `clean_face.py` were chosen on PHerc0358 (9.362 µm) and used unchanged on the 8.64 µm volumes.
 
 ## Repeat the numbers
@@ -101,6 +127,7 @@ unzip meshes.zip
 pip install -r requirements.txt
 python code/pherc0358_check.py --truth PHerc0358-first-letters   # sections 2 and 3, about a minute
 python code/clean_face.py sample/PHerc0191_24planes.npz          # expected: largest_pct 69.89, direction -1
+python code/score_vs_text.py                                     # section 4, a second
 ```
 
 To test a sheet of your own against the PHerc0358 text, add `--sheet my_sheet.tifxyz`. To score one, render 24 planes around it (`vc_render_tifxyz` with `--num-slices 24 --slice-step 1 --scale 1`) and pass them to `clean_face.py` as a folder of TIFFs or an array of shape (24, H, W). The columns of each table are described in [data/README.md](data/README.md).
@@ -115,7 +142,7 @@ To test a sheet of your own against the PHerc0358 text, add `--sheet my_sheet.ti
 
 ## How this was made
 
-We ran the computers (a gaming laptop, two desktop PCs and three CMP 70HX mining cards), took the decisions and did the blind readings. The code, the measurements and most of this text were written by AI assistants (Claude and GPT) under our direction, checking each other's numbers. Sections 1 to 3 were computed again for this report from the stored sheets, maps and logs. The re-seeding table and section 4 come from our lab notebook; we measured ten of the re-seeded sheets again and all ten matched.
+We ran the computers (a gaming laptop, two desktop PCs and three CMP 70HX mining cards), took the decisions and did the blind readings. The code, the measurements and most of this text were written by AI assistants (Claude and GPT) under our direction, checking each other's numbers. Sections 1 to 3 were computed again for this report from the stored sheets, maps and logs. Section 4 was measured on 28 and 29 December on one laptop, after a first version of this report, with its rule written down before the run. The re-seeding table and section 5 come from our lab notebook; we measured ten of the re-seeded sheets again and all ten matched.
 
 ## Licence
 
